@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Map Displayer</title>
+<style>
+:root{--bg:#e9e6df;--tint:rgba(20,20,24,.5);--tx:#fff;--fg:#1b1b1f;--halo:#fff;--note:#fff}
+body.dark{--bg:#14161a;--tint:rgba(235,235,240,.45);--tx:#101114;--fg:#e6e8ec;--halo:#000;--note:#aeb4c0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,sans-serif;transition:background .3s}
+#stage{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#map{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;display:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--fg);opacity:.5;pointer-events:none;text-align:center;padding:20px}
+.pt{position:absolute;left:0;top:0;width:0;height:0;cursor:pointer}
+.fly #map,.fly .pt{transition:transform .6s ease}
+.pt .sym{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-size:26px;line-height:1;color:var(--fg);text-shadow:0 0 3px var(--halo),0 0 6px var(--halo);white-space:nowrap}
+.pt .sym img{height:40px;max-width:60px;display:block;border-radius:6px}
+.pt .lbl{position:absolute;left:0;top:18px;transform:translateX(-50%);font-size:14px;white-space:nowrap;color:var(--fg);text-shadow:0 0 3px var(--halo),0 0 5px var(--halo),0 0 8px var(--halo)}
+.pt.lk .sym::after{content:"";position:absolute;right:-6px;top:-4px;width:9px;height:9px;border-radius:50%;background:#3b82f6;border:2px solid var(--halo)}
+.pt.pulse .sym{animation:pulse .8s 3}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.8)}}
+body.dark .bw{filter:invert(1)}
+#bar{position:fixed;left:10px;top:10px;z-index:50;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;padding:8px 14px;border:0;border-radius:12px;cursor:pointer;color:var(--tx);background:var(--tint);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+button:hover{filter:brightness(1.15)}
+.menu{position:fixed;z-index:300;min-width:190px;padding:5px;border-radius:12px;color:var(--tx);background:var(--tint);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 30px #0005;font-size:14px}
+.menu.sub{display:none;position:absolute;left:calc(100% + 4px);top:-5px;min-width:150px;max-height:70vh;overflow:auto}
+.menu.sub.fl{left:auto;right:calc(100% + 4px)}
+.mi{position:relative;padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.mi:hover{background:#8885}
+.mi.has::after{content:"▸";float:right;margin-left:14px}
+.mi.open>.sub{display:block}
+#ov,#big,#ed,#dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:rgba(0,0,0,.5)}
+body.dark #ov,body.dark #big,body.dark #ed,body.dark #dlg{background:rgba(0,0,0,.72)}
+#ov{z-index:100}#big{z-index:110}#ed{z-index:120}#dlg{z-index:400}
+.on{display:flex!important;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.86) translateY(10px)}to{opacity:1;transform:none}}
+#items{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:center;max-height:92vh;max-width:96vw;overflow:auto;padding:20px}
+.th{height:min(36vh,260px);max-width:80vw;border-radius:18px;box-shadow:0 10px 40px #0008;cursor:zoom-in;animation:pop .24s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+.note{max-width:min(380px,85vw);max-height:36vh;overflow:hidden;font-size:17px;line-height:1.5;color:var(--note);text-shadow:0 2px 12px #000a;white-space:pre-wrap;cursor:zoom-in;animation:pop .24s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+.note a,.bignote a{color:#6cb2ff;cursor:pointer;text-decoration:underline}
+#big img{max-width:92vw;max-height:90vh;border-radius:22px;box-shadow:0 20px 60px #000a;animation:pop .24s cubic-bezier(.22,1,.36,1)}
+.bignote{max-width:min(700px,90vw);max-height:88vh;overflow:auto;font-size:22px;line-height:1.6;color:var(--note);text-shadow:0 2px 14px #000a;white-space:pre-wrap;animation:pop .24s cubic-bezier(.22,1,.36,1);padding:10px}
+.card{width:min(520px,94vw);max-height:90vh;overflow:auto;padding:18px;border-radius:18px;background:var(--tint);color:var(--tx);backdrop-filter:blur(20px);animation:pop .24s cubic-bezier(.22,1,.36,1)}
+.card h3{margin:0 0 10px}.card textarea{width:100%;height:140px;border-radius:10px;border:0;padding:10px;font:inherit;resize:vertical}
+.card .r{display:flex;gap:8px;align-items:center;margin:8px 0}.card .r img{height:44px;border-radius:6px}.card .r input[type=text]{flex:1;min-width:0;padding:6px;border-radius:8px;border:0}
+.card input[type=text]{width:100%;padding:10px;border-radius:10px;border:0;font:inherit;margin-bottom:8px}.card .r input[type=text]{width:auto;margin:0}
+.card .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.card button{background:#8886}
+</style></head><body>
+<div id="stage"><img id="map" alt=""><div id="hint">Click “Open map” to choose a map image.<br>Right-click the map to add points.</div><div id="pts"></div></div>
+<div id="bar"><button id="bOpen">Open map</button><button id="bExp">Export map file</button><button id="bImp">Import map file</button></div>
+<div id="ov"></div><div id="big"></div><div id="ed"></div>
+<script>
+const $=s=>document.querySelector(s),st=$('#stage'),mp=$('#map'),pl=$('#pts');
+let S={map:null,dark:false,mapBW:false,pts:[],presets:[]},V={x:0,y:0,k:1},cur=null,keep=false;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=t=>t.toLowerCase().replace(/_/g,' ').trim();
+const FONTS=['sans-serif','serif','monospace','cursive','fantasy','Georgia','Courier New','Impact','Comic Sans MS','Trebuchet MS'];
+try{S.presets=JSON.parse(localStorage.getItem('mapPresets')||'[]')}catch(x){}
+const savePre=()=>{try{localStorage.setItem('mapPresets',JSON.stringify(S.presets))}catch(x){}};
+function apply(){mp.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.k})`;
+ for(const p of S.pts)p.el.style.transform=`translate(${p.x*V.k+V.x}px,${p.y*V.k+V.y}px)`}
+function zoomAt(cx,cy,f){const k=Math.min(30,Math.max(.03,V.k*f));f=k/V.k;V.x=cx-(cx-V.x)*f;V.y=cy-(cy-V.y)*f;V.k=k}
+function fit(){const w=mp.naturalWidth,h=mp.naturalHeight;V.k=Math.min(innerWidth/w,innerHeight/h);V.x=(innerWidth-w*V.k)/2;V.y=(innerHeight-h*V.k)/2;apply()}
+mp.onload=()=>{mp.style.display='block';$('#hint').style.display='none';if(!keep)fit();keep=false;apply()};
+function setMap(src){S.map=src;mp.src=src}
+/* ---------- pan / zoom ---------- */
+st.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015));apply()},{passive:false});
+const ptrs=new Map();let lpT,lp0;
+st.addEventListener('pointerdown',e=>{closeMenu();if(e.target.closest('.pt')||e.button===2)return;if(e.button===1)e.preventDefault();
+ st.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(e.pointerType==='touch'&&ptrs.size===1){lp0={x:e.clientX,y:e.clientY};lpT=setTimeout(()=>{ptrs.clear();mapMenu(lp0.x,lp0.y)},650)}else clearTimeout(lpT)});
+st.addEventListener('pointermove',e=>{const o=ptrs.get(e.pointerId);if(!o)return;const n={x:e.clientX,y:e.clientY};
+ if(lp0&&Math.hypot(n.x-lp0.x,n.y-lp0.y)>8)clearTimeout(lpT);
+ if(ptrs.size===1){V.x+=n.x-o.x;V.y+=n.y-o.y}
+ else if(ptrs.size===2){const q=[...ptrs.entries()].find(([k])=>k!==e.pointerId)[1];
+  const d0=Math.hypot(o.x-q.x,o.y-q.y)||1,d1=Math.hypot(n.x-q.x,n.y-q.y);
+  zoomAt((o.x+q.x)/2,(o.y+q.y)/2,d1/d0);V.x+=(n.x-o.x)/2;V.y+=(n.y-o.y)/2}
+ ptrs.set(e.pointerId,n);apply()});
+['pointerup','pointercancel'].forEach(t=>st.addEventListener(t,e=>{ptrs.delete(e.pointerId);clearTimeout(lpT)}));
+st.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+/* ---------- dialogs ---------- */
+function ask(label,val,cb){const d=document.createElement('div');d.id='dlg';d.className='on';
+ d.innerHTML=`<div class="card"><h3>${esc(label)}</h3><input type="text" style="width:100%;padding:10px;border-radius:10px;border:0;font:inherit"><div class="row"><button>Cancel</button><button>OK</button></div></div>`;
+ const i=d.querySelector('input'),[c,o]=d.querySelectorAll('button');i.value=val||'';
+ const end=ok=>{d.remove();if(ok&&i.value!=='')cb(i.value)};
+ c.onclick=()=>end(0);o.onclick=()=>end(1);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(1);if(e.key==='Escape')end(0)};
+ d.onclick=e=>{if(e.target===d)end(0)};document.body.append(d);i.focus();i.select()}
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:#000c;color:#fff;z-index:500';document.body.append(d);setTimeout(()=>d.remove(),2500)}
+/* ---------- menus ---------- */
+function closeMenu(){document.querySelectorAll('.menu').forEach(m=>m.remove())}
+function build(m,items){items.forEach(it=>{const d=document.createElement('div');d.className='mi';d.textContent=it.label;
+ d.onmouseenter=()=>{m.querySelectorAll(':scope>.mi.open').forEach(x=>x!==d&&x.classList.remove('open'));if(it.sub){d.classList.add('open');placeSub(d)}};
+ if(it.sub){d.classList.add('has');const s=document.createElement('div');s.className='menu sub';build(s,it.sub);d.append(s);d._sub=s;d.onclick=e=>{e.stopPropagation();d.classList.add('open');placeSub(d)}}
+ else d.onclick=()=>{closeMenu();it.fn()};m.append(d)})}
+function placeSub(d){const s=d._sub;if(!s)return;s.classList.remove('fl');s.style.top='-5px';
+ const pr=d.parentElement.getBoundingClientRect();if(pr.right+s.offsetWidth+8>innerWidth)s.classList.add('fl');
+ const r=s.getBoundingClientRect();if(r.bottom>innerHeight-4)s.style.top=(-5-(r.bottom-innerHeight+4))+'px';
+ const q=s.getBoundingClientRect();if(q.top<4)s.style.top=(parseFloat(s.style.top)+4-q.top)+'px'}
+function menu(x,y,items){closeMenu();const m=document.createElement('div');m.className='menu';build(m,items);
+ document.body.append(m);
+ m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px'}
+const bwItem=(o,k,cb)=>({label:(o[k]?'✓ ':'')+'Mark as black/white',fn:()=>{o[k]=!o[k];cb()}});
+const modeItem=()=>({label:S.dark?'Switch to light mode':'Switch to dark mode',fn:()=>{S.dark=!S.dark;document.body.classList.toggle('dark',S.dark)}});
+function pick(accept,multi,cb){const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=!!multi;
+ i.onchange=()=>[...i.files].forEach(f=>cb(f));i.click()}
+const readURL=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
+function mapMenu(x,y){menu(x,y,[
+ {label:'Add new point',sub:[...S.presets.map(pr=>({label:(pr.img?'🖼 ':(pr.sym||'●')+' ')+pr.name,fn:()=>addPt(x,y,pr)})),{label:'＋ New custom point…',fn:()=>newCustom(x,y)}]},
+ ...(S.presets.length?[{label:'Delete saved point',sub:S.presets.map((pr,i)=>({label:pr.name,fn:()=>{S.presets.splice(i,1);savePre()}}))}]:[]),
+ bwItem(S,'mapBW',()=>mp.classList.toggle('bw',S.mapBW)),modeItem()])}
+function newCustom(x,y){const d=document.createElement('div');d.id='dlg';d.className='on';let img=null;
+ d.innerHTML=`<div class="card"><h3>New custom point</h3><input type="text" class="n" placeholder="Name"><input type="text" class="y" placeholder="Symbol or text (e.g. 📍), or choose an image"><div class="row" style="justify-content:flex-start;align-items:center"><button class="im">Choose image…</button><span class="fn"></span></div><div class="row"><button class="c">Cancel</button><button class="o">Save &amp; add</button></div></div>`;
+ const q=k=>d.querySelector(k);
+ q('.im').onclick=()=>pick('image/*',0,async f=>{img=await readURL(f);q('.fn').textContent=f.name});
+ q('.c').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()};
+ q('.o').onclick=()=>{const pr={name:q('.n').value||'Point',sym:img?'':(q('.y').value||'●'),img,bw:false,font:'sans-serif'};
+  S.presets.push(pr);savePre();d.remove();addPt(x,y,pr)};
+ d.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')d.remove()};document.body.append(d);q('.n').focus()}
+function pointMenu(p,x,y){menu(x,y,[
+ {label:'Rename…',fn:()=>ask('Name',p.name,n=>{p.name=n;render(p)})},
+ {label:'Font',sub:[...FONTS.map(f=>({label:f,fn:()=>{p.font=f;render(p)}})),{label:'Custom…',fn:()=>ask('Font family',p.font,f=>{p.font=f;render(p)})}]},
+ {label:'Appearance',sub:[
+  {label:'Text symbol…',fn:()=>ask('Symbol or text',p.sym,s=>{p.sym=s;p.img=null;render(p)})},
+  {label:'Import image…',fn:()=>pick('image/*',0,async f=>{p.img=await readURL(f);render(p)})},
+  ...(p.img?[{label:'Remove image',fn:()=>{p.img=null;render(p)}},bwItem(p,'imgBW',()=>render(p))]:[])]},
+ {label:'Add / edit link (notes & images)…',fn:()=>openEd(p)},
+ {label:'Save as custom point…',fn:()=>ask('Name for saved point',p.name,n=>{S.presets.push({name:n,sym:p.sym,img:p.img,bw:p.imgBW,font:p.font});savePre();toast('Saved')})},
+ {label:'Delete point',fn:()=>{p.el.remove();S.pts=S.pts.filter(q=>q!==p)}},
+ modeItem()])}
+let rt=0;
+st.addEventListener('contextmenu',e=>{e.preventDefault();const t=e.target.closest('.pt');
+ if(t){if(Date.now()-rt<600)return;pointMenu(t._p,e.clientX,e.clientY)}else mapMenu(e.clientX,e.clientY)});
+/* ---------- points ---------- */
+function addPt(sx,sy,pr){const p={id:Date.now()+Math.random(),x:(sx-V.x)/V.k,y:(sy-V.y)/V.k,name:pr.name||'Point',font:pr.font||'sans-serif',sym:pr.sym||'●',img:pr.img||null,imgBW:!!pr.bw,note:{text:'',imgs:[]}};mk(p);return p}
+function mk(p){const el=document.createElement('div');el.className='pt';el._p=p;p.el=el;S.pts.push(p);pl.append(el);
+ el.onclick=()=>{if(p.note.text||p.note.imgs.length)openV(p)};
+ /* hold right mouse button on a point and drag to move it; plain right-click opens the menu */
+ el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==2)return;e.stopPropagation();closeMenu();rt=Date.now();
+  const sx=e.clientX,sy=e.clientY;let lx=sx,ly=sy,moved=0;
+  const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<5)return;moved=1;p.x+=(ev.clientX-lx)/V.k;p.y+=(ev.clientY-ly)/V.k;lx=ev.clientX;ly=ev.clientY;el.style.cursor='grabbing';apply()};
+  const up=ev=>{if(ev.button!==2)return;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);rt=Date.now();el.style.cursor='';if(!moved)pointMenu(p,ev.clientX,ev.clientY)};
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)});
+ render(p);apply()}
+function render(p){const el=p.el;el.innerHTML='';const s=document.createElement('div');s.className='sym';
+ if(p.img){const i=new Image();i.src=p.img;i.draggable=false;if(p.imgBW)i.className='bw';s.append(i)}else s.textContent=p.sym;
+ const l=document.createElement('div');l.className='lbl';l.textContent=p.name;l.style.fontFamily=p.font;el.append(s,l);
+ el.classList.toggle('lk',!!(p.note.text||p.note.imgs.length))}
+/* ---------- viewer ---------- */
+const fmt=t=>esc(t).replace(/#([^\s#.,;:!?()]+)/g,(m,a)=>`<a class="hl" data-t="${a}">#${a}</a>`);
+function openV(p){cur=p;const o=$('#ov');o.innerHTML='';o.className='on';const w=document.createElement('div');w.id='items';let d=0;
+ p.note.imgs.forEach(im=>{const i=new Image();i.src=im.src;i.className='th'+(im.bw?' bw':'');i.style.animationDelay=(d++*35)+'ms';
+  i.onclick=e=>{e.stopPropagation();big(im)};
+  i.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();menu(e.clientX,e.clientY,[bwItem(im,'bw',()=>i.classList.toggle('bw',im.bw)),modeItem()])};w.append(i)});
+ if(p.note.text){const n=document.createElement('div');n.className='note';n.innerHTML=fmt(p.note.text);n.style.animationDelay=(d*35)+'ms';
+  n.onclick=e=>{e.stopPropagation();if(!e.target.closest('.hl'))bigNote(p.note.text)};
+  n.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();menu(e.clientX,e.clientY,[modeItem()])};w.append(n)}
+ o.append(w)}
+$('#ov').onclick=e=>{if(e.target.id==='ov'||e.target.id==='items')closeAll()};
+$('#ov').oncontextmenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[modeItem()])};
+function big(im){const b=$('#big');b.innerHTML='';const i=new Image();i.src=im.src;if(im.bw)i.className='bw';
+ i.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();menu(e.clientX,e.clientY,[bwItem(im,'bw',()=>{i.classList.toggle('bw',im.bw);openV(cur)}),modeItem()])};
+ b.append(i);b.className='on'}
+function bigNote(t){const b=$('#big');b.innerHTML='';const n=document.createElement('div');n.className='bignote';n.innerHTML=fmt(t);
+ n.onclick=e=>e.stopPropagation();b.append(n);b.className='on'}
+$('#big').onclick=()=>$('#big').className='';
+$('#big').oncontextmenu=e=>{e.preventDefault();menu(e.clientX,e.clientY,[modeItem()])};
+function closeAll(){$('#big').className='';$('#ov').className='';$('#ed').className=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#big').className)$('#big').className='';else if($('#ov').className)$('#ov').className='';else closeMenu()}});
+document.addEventListener('click',e=>{const a=e.target.closest('.hl');if(!a)return;e.stopPropagation();const t=norm(a.dataset.t);
+ const im=cur&&cur.note.imgs.find(i=>norm(i.name)===t);if(im){big(im);return}
+ const p=S.pts.find(q=>norm(q.name)===t);if(p){closeAll();fly(p)}},true);
+function fly(p){document.body.classList.add('fly');const k=Math.max(V.k,1);V.k=k;V.x=innerWidth/2-p.x*k;V.y=innerHeight/2-p.y*k;apply();
+ p.el.classList.add('pulse');setTimeout(()=>{document.body.classList.remove('fly');p.el.classList.remove('pulse')},2600)}
+/* ---------- notes editor ---------- */
+function openEd(p){const e=$('#ed'),n=p.note;e.className='on';
+ const draw=()=>{e.innerHTML=`<div class="card"><h3>${esc(p.name)} — notes &amp; images</h3><textarea placeholder="Notes… write #name to link to a point or an image with that name"></textarea><div id="rows"></div><div class="row"><button id="addi">Add images</button><button id="done">Done</button></div></div>`;
+  const ta=e.querySelector('textarea');ta.value=n.text;ta.oninput=()=>n.text=ta.value;
+  n.imgs.forEach((im,i)=>{const r=document.createElement('div');r.className='r';
+   r.innerHTML=`<img src="${im.src}"><input type="text" value="${esc(im.name)}"><label><input type="checkbox" ${im.bw?'checked':''}> B/W</label><button>✕</button>`;
+   r.querySelector('input[type=text]').oninput=x=>im.name=x.target.value;
+   r.querySelector('input[type=checkbox]').onchange=x=>im.bw=x.target.checked;
+   r.querySelector('button').onclick=()=>{n.imgs.splice(i,1);draw()};e.querySelector('#rows').append(r)});
+  e.querySelector('#addi').onclick=()=>{let c=0;pick('image/*',1,async f=>{n.imgs.push({src:await readURL(f),name:f.name.replace(/\.[^.]+$/,'').replace(/\s+/g,'_'),bw:false});if(++c)clearTimeout(draw.t),draw.t=setTimeout(draw,150)})};
+  e.querySelector('#done').onclick=()=>{e.className='';render(p)}};
+ draw()}
+/* ---------- top buttons ---------- */
+$('#bOpen').onclick=()=>pick('image/*',0,async f=>{setMap(await readURL(f))});
+$('#bExp').onclick=()=>{const d={v:1,presets:S.presets,map:S.map,dark:S.dark,mapBW:S.mapBW,view:V,pts:S.pts.map(({el,...r})=>r)};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='map.mapfile.json';a.click()};
+$('#bImp').onclick=()=>pick('.json,application/json',0,async f=>{try{const d=JSON.parse(await f.text());
+ S.pts.forEach(p=>p.el.remove());S.pts=[];S.dark=!!d.dark;S.mapBW=!!d.mapBW;document.body.classList.toggle('dark',S.dark);mp.classList.toggle('bw',S.mapBW);
+ (d.presets||[]).forEach(pr=>{if(!S.presets.some(q=>q.name===pr.name&&q.sym===pr.sym&&q.img===pr.img))S.presets.push(pr)});savePre();
+ if(d.view){V=d.view;keep=true}if(d.map)setMap(d.map);(d.pts||[]).forEach(mk);apply()}catch(x){toast('Could not read that map file.')}});
+</script></body></html>
