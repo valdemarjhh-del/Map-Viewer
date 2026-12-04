@@ -83,7 +83,7 @@ st.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- dialogs ---------- */
 function ask(label,val,cb){const d=document.createElement('div');d.id='dlg';d.className='on';
- d.innerHTML=`<div class="card"><h3>${esc(label)}</h3><input type="text" style="width:150%;padding:10px;border-radius:10px;border:0;font:inherit"><div class="row"><button>Cancel</button><button>OK</button></div></div>`;
+ d.innerHTML=`<div class="card"><h3>${esc(label)}</h3><input type="text" style="width:100%;padding:10px;border-radius:10px;border:0;font:inherit"><div class="row"><button>Cancel</button><button>OK</button></div></div>`;
  const i=d.querySelector('input'),[c,o]=d.querySelectorAll('button');i.value=val||'';
  const end=ok=>{d.remove();if(ok&&i.value!=='')cb(i.value)};
  c.onclick=()=>end(0);o.onclick=()=>end(1);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(1);if(e.key==='Escape')end(0)};
