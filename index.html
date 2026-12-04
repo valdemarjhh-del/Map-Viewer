@@ -12,9 +12,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 #hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--fg);opacity:.5;pointer-events:none;text-align:center;padding:20px}
 .pt{position:absolute;left:0;top:0;width:0;height:0;cursor:pointer}
 .fly #map,.fly .pt{transition:transform .6s ease}
-.pt .sym{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-size:26px;line-height:1;color:var(--fg);text-shadow:0 0 3px var(--halo),0 0 6px var(--halo);white-space:nowrap}
+.pt .sym{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-size:26px;line-height:1;color:var(--fg);text-shadow:0 0 6px var(--halo),0 0 14px var(--halo),0 0 22px var(--halo);white-space:nowrap}
 .pt .sym img{height:40px;max-width:60px;display:block;border-radius:6px}
-.pt .lbl{position:absolute;left:0;top:18px;transform:translateX(-50%);font-size:14px;white-space:nowrap;color:var(--fg);text-shadow:0 0 3px var(--halo),0 0 5px var(--halo),0 0 8px var(--halo)}
+.pt .lbl{position:absolute;left:0;top:18px;transform:translateX(-50%);font-size:14px;white-space:nowrap;color:var(--fg);text-shadow:0 0 6px var(--halo),0 0 12px var(--halo),0 0 20px var(--halo)}
 .pt.lk .sym::after{content:"";position:absolute;right:-6px;top:-4px;width:9px;height:9px;border-radius:50%;background:#3b82f6;border:2px solid var(--halo)}
 .pt.pulse .sym{animation:pulse .8s 3}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.8)}}
